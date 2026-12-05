@@ -1,45 +1,37 @@
-import uuid
 import allure
+
+# Выносим значения в константы
+LOW_GLUCOSE_VALUE = 2.0
+HIGH_GLUCOSE_VALUE = 12.0
 
 @allure.feature("Dashboard")
 @allure.story("Счётчик тревог")
 class TestAlertsCounter:
 
     @allure.title("Низкая глюкоза увеличивает счетчик на 1")
-    def test_low_glucose_increments_alerts(self, dashboard_page):
-        pump_id = f"ui-alert-{uuid.uuid4().hex[:6]}"
-
+    def test_low_glucose_increments_alerts(self, dashboard_page, api_client, unique_pump_id):
         dashboard_page.navigate()
-        dashboard_page.set_pump_id(pump_id)
+        dashboard_page.set_pump_id(unique_pump_id)
         initial_count = dashboard_page.get_alerts_count()
 
-        # Отправляем глюкозу через API или UI, здесь используем API для скорости
-        from src.api_client import PumpApiClient
-        client = PumpApiClient()
-        client.send_glucose(pump_id, 2.0) # Низкое значение
+        api_client.send_glucose(unique_pump_id, LOW_GLUCOSE_VALUE)
         
-        # Ждем, пока UI обновится (или перезагружаем)
-        dashboard_page.page.reload()
-        dashboard_page.page.wait_for_timeout(1000)
+        # Используем метод из Page Object
+        dashboard_page.reload_and_wait()
 
         new_count = dashboard_page.get_alerts_count()
         assert new_count == initial_count + 1, \
             f"Ожидали счетчик {initial_count + 1}, но получили {new_count}"
 
     @allure.title("Высокая глюкоза увеличивает счетчик на 1")
-    def test_high_glucose_increments_alerts(self, dashboard_page):
-        pump_id = f"ui-alert-{uuid.uuid4().hex[:6]}"
-
+    def test_high_glucose_increments_alerts(self, dashboard_page, api_client, unique_pump_id):
         dashboard_page.navigate()
-        dashboard_page.set_pump_id(pump_id)
+        dashboard_page.set_pump_id(unique_pump_id)
         initial_count = dashboard_page.get_alerts_count()
 
-        from src.api_client import PumpApiClient
-        client = PumpApiClient()
-        client.send_glucose(pump_id, 12.0) # Высокое значение
+        api_client.send_glucose(unique_pump_id, HIGH_GLUCOSE_VALUE)
         
-        dashboard_page.page.reload()
-        dashboard_page.page.wait_for_timeout(1000)
+        dashboard_page.reload_and_wait()
 
         new_count = dashboard_page.get_alerts_count()
         assert new_count == initial_count + 1, \
